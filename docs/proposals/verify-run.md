@@ -1,7 +1,10 @@
 # DRAFT PR (b): one local verify command (bundles + pool overlap)
 
-Status: draft proposal only. Not opened, not sent, not implemented. Branch `feat/verify-run` off
-pinned `dc888a7` (local, not pushed) holds this note.
+Status: implemented on this branch off pinned `dc888a7`, not opened as a PR. The logic is in
+`minotaurus/run_check.py` and the command in `minotaurus/cli/verify_run.py`. Added to the proposal:
+a bundle trained on other mazes than `--config` names is a problem, curriculum stages are compared
+too, a run without seed folders is exit code 2 (never OK), and `--config` and `--against` are only
+accepted together.
 
 ## Why
 

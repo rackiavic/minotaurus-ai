@@ -395,6 +395,20 @@ arena to see the recipe next to the brain. Older runs: `uv run minotaurus pack <
 The server refuses a bundle with an unknown version, a changed or missing file, extra files, links,
 odd names, a bad brain or a bad config, and says why.
 
+### Checking a finished run
+
+`uv run minotaurus verify-run runs/<name>/<time>` checks the bundle of every seed: the server's own
+checks, and that the brain in the bundle is the `brain.onnx` on disk. `--expect-unsigned` fails on a
+signed bundle. With the run's config and one or more held-out maze sets it also makes the practice,
+check and test mazes again and fails if one has the same walls as a held-out maze, or if a bundle was
+trained on other mazes than the config names:
+
+`uv run minotaurus verify-run runs/<name>/<time> --config <config.json> --against <mazes.json>`
+
+A maze set is `{"<size>": [{"id": "gen-...", "grid": [...]}, ...]}`. `--json <file>` also writes every
+check as JSON. It only reads files. Exit code 0: all good, 1: a problem, 2: bad arguments or a file
+that cannot be read.
+
 ### Signing your bundle
 
 A signature says who made the bundle and that nobody changed it. Make a key once per computer:

@@ -2,7 +2,18 @@
 
 import typer
 
-from minotaurus.cli import check_brain, dev, hello, keygen, pack, play, serve, sign, train
+from minotaurus.cli import (
+    check_brain,
+    dev,
+    hello,
+    keygen,
+    pack,
+    play,
+    serve,
+    sign,
+    train,
+    verify_run,
+)
 from minotaurus.cli.dev import dev_commands
 
 __all__ = ["app", "dev_commands", "main"]
@@ -18,6 +29,7 @@ app.command("check-brain", help="Check that a .onnx brain file is acceptable.")(
 app.command("pack", help="Pack a finished run into a .tar bundle to load in the arena.")(pack.run)
 app.command("keygen", help="Make the key that signs your brain bundles.")(keygen.run)
 app.command("sign", help="Sign a .tar bundle with your key.")(sign.run)
+app.command("verify-run", help="Check a finished run: its bundles and its mazes.")(verify_run.run)
 app.command("play", help="Watch a dot move in the terminal (a brain, or random moves).")(play.run)
 app.command("serve", help="Start the game server on 127.0.0.1.")(serve.run)
 app.command("dev", help="Start the server and the web page together.")(dev.run)
