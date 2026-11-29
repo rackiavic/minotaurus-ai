@@ -22,6 +22,8 @@ Owner restructure 2026-11-26 (pilot closed, before any ladder result):
   After F4 (KEEP), owner 2026-11-27: F5 = F4 + sizes 11-25 (800/160/160) NOW, then F3, then F2 (optional).
   After F5 (KEEP), owner 2026-11-27 conditional chain: F6 = F5 + sizes odd 11-31 (1100/220/220) vs F5,
   then F3 (policy_epsilon 0.1) on the retained base (F6 if KEEP, else F5): F3-on-F6 / F3-on-F5. STOP.
+  After the chain, owner 2026-11-29 (before any F2 result): F6 DROP, F3 DROP (uninformative), F5 stays the
+  base. F2 = F5 + loop_stop + loop_escape only: run with --dropped S2,F6,F3.
   `--dropped` lists rungs the decision rule dropped; until results exist every rung is assumed
   kept, so S2-F4 and the chain confirmation are drafts.
   Confirmation (finalists): R0 and the kept chain's final config, NARROW pool, 15,000 tries,

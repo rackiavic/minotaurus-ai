@@ -87,7 +87,8 @@ F1, F2, F3, F5, F4 order):** each rung adds one change to the last **kept** conf
 They run in this order: **S1, S2, F1, F2, F3, F4**, with F4 last. *(Order of the remaining rungs changed after F1, before any F4/F2 result:
 **F4, then F2, then F3**. See "F1 result and reorder".)* *(Changed again after F4, before any F5 result:
 **F5, then F3, then F2**. See "F4 result and F5".)* *(Changed again after F5, before any F6 or F3 result:
-conditional chain **F6, then F3 on the retained base, then STOP**. See "F5 result and the conditional chain".)* A rung that is not kept is
+conditional chain **F6, then F3 on the retained base, then STOP**. See "F5 result and the conditional chain".)* *(Added after the chain, before any F2 result:
+**F2 on F5**. See "Chain result and F2".)* A rung that is not kept is
 dropped, and the next rung is applied to the previous kept config. Every rung keeps 15,000 tries,
 `eval_every` 250, `patience` 40, 6 paired seeds (1–6), `maze_seed` 93,000,001 and the narrow pool
 (F4 excepted).
@@ -307,6 +308,62 @@ differ slightly.
 
 **During the chain:** no PRs, no merges, no pushes to the friend's repo (upstream), and no change to
 the pin (`dc888a7`).
+
+## Chain result and F2 (owner, 2026-11-29, after the chain, BEFORE any F2 result)
+
+The owner reviewed the chain (`reports/chain-report-2026-11-27.md`).
+
+**F6 result: DROP (near miss).** F6 = F5 + odd sizes 11–31. It ran 2026-11-27 15:27–20:54 UTC (5 h 27
+min): exit 0, unsigned, drift SAME, all 6 bundles matched, and every brain takes 82 inputs.
+- Against F5, paired on seeds 1–6: d = −1.0, +6.2, +2.0, +6.5, +0.5, +1.7. mean(d) = **+2.67**, SE =
+  1.25, 2·SE = **2.50**. It clears 2·SE but **not the 3-point minimum**.
+- Band 31–41: 74.2 -> 82.7. Overall mean 91.2 -> 93.9.
+- **2 of 6 seeds** carry the collapse warning (seeds 2, 3); **3 patience stops** (seeds 3, 5, 6).
+- Table: `reports/F6-table.md`. **F5 stays the base.**
+
+**F3-on-F5 result: DROP, UNINFORMATIVE.** It ran 2026-11-27 20:56–23:29 UTC (2 h 33 min), exit 0.
+- `policy_epsilon` acts **in play only** (pinned TRAINING.md L304). Training and weights are identical
+  to F5's on all 6 seeds, so d = 0 on every seed **by construction** under greedy scoring
+  (`eval_brain.py` passes `epsilon=0.0`).
+- The check score fell from 97.8 to 90.9 because the trainer's own scoring plays with the 10% random
+  moves. It decides nothing.
+- **No further test** of F3, and no re-scoring with random moves. Table: `reports/F3-on-F5-table.md`.
+
+**New rung F2** (stated before any of its results exist):
+- **F2 = F5 + `loop_stop` {repeats 3, penalty 0.5} + `loop_escape` true, only.** Keys and values are
+  those documented in the pinned TRAINING.md (L371, L374). Both key names exist at `dc888a7`
+  (`minotaurus/trainer/config.py:192, 195`), and an unknown key is refused by the schema.
+- It is judged against **F5** on paired seeds 1–6, on arena-check-2 overall. The rule is unchanged:
+  KEEP only if mean(d) ≥ 2·SE **and** mean(d) ≥ 3 points.
+- **Labels:** "provisional base, departure from rule" (F5 is built on S1; the S1 re-test against R0 on
+  fresh seeds 7–12 is still owed), and **non-potential-based reward** (the loop_stop penalty).
+- **What the metric sees (checked in the pinned code before launch).** `loop_stop` changes training.
+  `loop_escape` changes only play, but unlike `policy_epsilon` it **is** active on arena-check-2:
+  `eval_brain.py` sets `epsilon=0.0` and leaves `loop_escape` at the brain's own value (`player()`,
+  `minotaurus/brain/onnx_brain.py:212–219`). So F2's score includes seeded random free moves inside a
+  loop, and F5's does not. The rung judges the two settings **together**; it cannot say which one
+  caused a difference. The check that picks the kept try (`validation_check`) plays without
+  `loop_escape`. `eval_brain.py` is not changed.
+
+**Config.** `make_configs.py --dropped S2,F6,F3` writes `F2.json` (sha256 `975f6d80…`). It differs
+from `F5.json` in `name`, `loop_stop` and `loop_escape` only.
+- Schema check passes. Pool overlap: **0** with arena-check-2 and **0** with final-test (all three
+  piles).
+- Every config that has run (R0, S1, S2, F1, F4, F5, F6, F3-on-F5) is byte-identical to its run
+  record. `F3-on-F6`, `confirm-R0`, `confirm-S1` and `ref-b-mixed` are unchanged too.
+- Two other drafts changed because they follow the dropped list: `F3.json` (never run, superseded by
+  `F3-on-F5`) and `confirm-chain.json` (a draft that assumes F2 is kept). Neither is approved.
+
+**Launch.** F2 only, same safeguards: `launch.sh` in tmux session `f2` (6 processes, pinned worktree,
+unsigned), `ram_guard.sh f2:F2`, the drift loop, `post_rung.sh F2 F5` in tmux session `post-f2`,
+mirror to D:, and a push of ladder-work only. **After F2: table and decision, then STOP.** The
+confirmation stage and the final test are **not** started; each needs a new owner decision.
+
+**While F2 runs:** light work only, no benchmarks. A **draft** PR for `docs/tie-rule` may be opened
+on the friend's repo, marked "do not merge yet, mid-run on pinned dc888a7". `feat/verify-run` and
+`perf/replay-train-every` may be implemented and unit-tested, pushed to the fork only. No merges, no
+pin changes, no pushes to the friend's main. None of it can reach F2, which runs from
+`worktrees/fresh` at the pin.
 
 ## Pilot (pre-registered; it decides the Rung 0 recipe and nothing else)
 
