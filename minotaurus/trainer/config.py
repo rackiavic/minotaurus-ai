@@ -346,18 +346,15 @@ class ConfigFile(_Strict):
         on_bump = None
         novelty_bonus = None
         revisit_penalty = None
-        train_every = None
         if self.method == "dqn":
             on_bump = self.dqn.shaping_on_bump
             novelty_bonus = self.dqn.novelty_bonus
             revisit_penalty = self.dqn.revisit_penalty
-            train_every = self.dqn.train_every
-        return {
+        options = {
             "shaping": self.shaping,
             "shaping_on_bump": on_bump,
             "novelty_bonus": novelty_bonus,
             "revisit_penalty": revisit_penalty,
-            "train_every": train_every,
             "train_step_limit_factor": self.train_step_limit_factor,
             "stages": self.stages,
             "eval_every": self.validation_interval(pools),
@@ -369,6 +366,10 @@ class ConfigFile(_Strict):
             "loop_escape": self.loop_escape,
             "imitation": self._dump(self.imitation),
         }
+        # Left out at 1 (the default), so a default run writes what it wrote before this option.
+        if self.method == "dqn" and self.dqn.train_every != 1:
+            options["train_every"] = self.dqn.train_every
+        return options
 
     @staticmethod
     def _dump(settings: BaseModel | None) -> dict | None:

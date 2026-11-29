@@ -89,6 +89,10 @@ def _recorded_config(config: ConfigFile, pools: Pools | None) -> dict:
     if config.method == "dqn":
         data["dqn"]["shaping"] = options["shaping"]
         data["dqn"]["shaping_on_bump"] = options["shaping_on_bump"]
+    # Left out at 1 (the default), also when the config says 1: a server that does not know the
+    # setting still accepts the bundle.
+    if data.get("dqn") is not None and data["dqn"].get("train_every") == 1:
+        del data["dqn"]["train_every"]
     for key in ("train_step_limit_factor", "stages", "eval_every", "policy_epsilon"):
         data[key] = options[key]
     return data

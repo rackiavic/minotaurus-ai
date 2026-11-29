@@ -1,12 +1,12 @@
 # DRAFT PR (c) design note: `train_every` and a preallocated replay buffer
 
 Status: implemented on this branch off pinned `dc888a7`, not opened as a PR. Done: both changes,
-the buffer test, the `train_every` tests, and an agent-level same-seed test against the old list
-buffer (losses, random state and weights identical). **Not done:** the end-to-end training
-comparison (equivalence test, step 2, and the run in step 3), the local acceptance checks and the
-benchmark. They wait until no ladder run is active. One effect outside training: the saved
-`config.json`, `training` metadata and so the `.onnx` bytes gain a `train_every` entry, and a
-server without this change refuses a bundle whose `config.json` has it (unknown keys are refused).
+the buffer test, the `train_every` tests, the agent-level and the whole-run same-seed comparisons
+with the old list buffer (metrics, weights and `.onnx` identical), and a test that a default run's
+`config.json` and `.onnx` metadata are byte-identical to what `dc888a7` writes. `train_every` is
+recorded only when it is not 1, so a server without this change accepts the bundles of default runs;
+it refuses a bundle with `train_every` above 1 (unknown keys are refused). **Not done:** the local
+acceptance checks and the benchmark. They wait until no ladder run is active.
 
 ## Measured cost today (reports/benchmark-2026-11-26.md)
 
