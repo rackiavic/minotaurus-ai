@@ -91,6 +91,12 @@
           "title": "Revisit Penalty",
           "type": "number"
         },
+        "train_every": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Train Every",
+          "type": "integer"
+        },
         "imitation": {
           "anyOf": [
             {

@@ -305,6 +305,9 @@ Ready-made config: `data/examples/dqn-shaped-brain.json`.
   random in the arena and in scoring, from a seeded random source, so a run can be replayed. A
   brain without memory gets stuck in loops; at size 9 this lifts test from 69% to 83%, but routes
   are 1.36 x the shortest. 0 (the default) changes nothing.
+- **Learning less often** (`"dqn": {"train_every": 2}`): one learning step every 2 moves instead of
+  after every move. Faster, but the brain learns less per try, so it can change the result: compare
+  it like any other option. `target_update` still counts moves. 1 (the default) changes nothing.
 - **Size 11 is still hard:** 8% on test (21% with random moves).
 
 Every option a run used is saved in `config.json` and in the `.onnx` file (`training`).

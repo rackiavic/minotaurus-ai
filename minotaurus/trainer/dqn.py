@@ -60,6 +60,7 @@ class DQNAgent:
         seed: int = 0,
         wall_mask: bool = False,
         obs_len: int = OBS_LEN,
+        train_every: int = 1,
     ):
         torch.manual_seed(seed)
         # never pick a move into a visible wall (random and best moves, and the learning target)
@@ -74,12 +75,20 @@ class DQNAgent:
         self.gamma = gamma
         self.replay_size = replay_size
         self.target_update = target_update
+        # one learning step every `train_every` moves; 1 = after every move
+        self.train_every = train_every
         self.epsilon = epsilon_start
         self.epsilon_end = epsilon_end
         self.epsilon_decay = epsilon_decay
         self.rng = random.Random(seed)
-        self.buffer: list[tuple] = []
-        self.pos = 0
+        # The replay buffer: one row per remembered move, a ring. All the memory is set aside once.
+        self.replay_obs = np.zeros((replay_size, obs_len), dtype=np.float32)
+        self.replay_action = np.zeros(replay_size, dtype=np.int64)
+        self.replay_reward = np.zeros(replay_size, dtype=np.float32)
+        self.replay_next_obs = np.zeros((replay_size, obs_len), dtype=np.float32)
+        self.replay_done = np.zeros(replay_size, dtype=np.float32)
+        self.replay_count = 0  # rows filled so far, at most replay_size
+        self.pos = 0  # the row the next move is written to
         self.steps = 0
         # (obs, the teacher's move) pairs for imitation, in a ring like the replay buffer
         self.demos: list[tuple[np.ndarray, int]] = []
@@ -98,26 +107,35 @@ class DQNAgent:
         return best_move(self.scores(obs), obs, self.wall_mask)
 
     def remember(self, obs, action: int, reward: float, next_obs, done: bool) -> None:
-        item = (
-            np.array(obs, dtype=np.float32),
-            action,
-            reward,
-            np.array(next_obs, dtype=np.float32),
-            float(done),
-        )
-        if len(self.buffer) < self.replay_size:
-            self.buffer.append(item)
-        else:
-            self.buffer[self.pos] = item
+        self.replay_obs[self.pos] = obs
+        self.replay_action[self.pos] = action
+        self.replay_reward[self.pos] = reward
+        self.replay_next_obs[self.pos] = next_obs
+        self.replay_done[self.pos] = float(done)
+        self.replay_count = min(self.replay_count + 1, self.replay_size)
         self.pos = (self.pos + 1) % self.replay_size
+
+    def sample_rows(self) -> list[int]:
+        """The rows of one random batch.
+
+        `sample` on the row numbers picks the same rows as `sample` on a list of that length, so
+        a seed gives the same batches as with the list this buffer replaced.
+        """
+        return self.rng.sample(range(self.replay_count), self.batch_size)
 
     def learn(self, batch: list[tuple] | None = None) -> float | None:
         """One gradient step on a batch (random from the buffer unless given). Returns the loss."""
         if batch is None:
-            if len(self.buffer) < self.batch_size:
+            if self.replay_count < self.batch_size:
                 return None
-            batch = self.rng.sample(self.buffer, self.batch_size)
-        obs, act, rew, nxt, done = (np.array(col) for col in zip(*batch, strict=True))
+            rows = self.sample_rows()
+            obs = self.replay_obs[rows]
+            act = self.replay_action[rows]
+            rew = self.replay_reward[rows]
+            nxt = self.replay_next_obs[rows]
+            done = self.replay_done[rows]
+        else:
+            obs, act, rew, nxt, done = (np.array(col) for col in zip(*batch, strict=True))
         obs_t = torch.as_tensor(obs, dtype=torch.float32)
         nxt_t = torch.as_tensor(nxt, dtype=torch.float32)
         act_t = torch.as_tensor(act, dtype=torch.int64).unsqueeze(1)
@@ -137,7 +155,10 @@ class DQNAgent:
     def step(self, obs, action: int, reward: float, next_obs, done: bool) -> float | None:
         self.remember(obs, action, reward, next_obs, done)
         self.steps += 1
-        loss = self.learn()
+        loss = None
+        if self.steps % self.train_every == 0:
+            loss = self.learn()
+        # counted in moves, not in learning steps, so train_every does not change it
         if self.steps % self.target_update == 0:
             self.target.load_state_dict(self.net.state_dict())
         return loss

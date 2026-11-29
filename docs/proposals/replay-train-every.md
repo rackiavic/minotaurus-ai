@@ -1,9 +1,12 @@
 # DRAFT PR (c) design note: `train_every` and a preallocated replay buffer
 
-Status: design note only. Not opened, not sent, not implemented. Branch `perf/replay-train-every`
-off pinned `dc888a7` (local, not pushed) holds this note. It extends
-`reports/drafts/friend-pr-note-speed.md`. **No benchmark runs while the ladder chain is active**;
-the plan below runs only after the chain ends.
+Status: implemented on this branch off pinned `dc888a7`, not opened as a PR. Done: both changes,
+the buffer test, the `train_every` tests, and an agent-level same-seed test against the old list
+buffer (losses, random state and weights identical). **Not done:** the end-to-end training
+comparison (equivalence test, step 2, and the run in step 3), the local acceptance checks and the
+benchmark. They wait until no ladder run is active. One effect outside training: the saved
+`config.json`, `training` metadata and so the `.onnx` bytes gain a `train_every` entry, and a
+server without this change refuses a bundle whose `config.json` has it (unknown keys are refused).
 
 ## Measured cost today (reports/benchmark-2026-11-26.md)
 

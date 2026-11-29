@@ -95,6 +95,9 @@ class DQNSettings(_Strict):
     # for a square never visited; revisit_penalty is taken off once for every earlier visit.
     novelty_bonus: NonNegative = 0.0
     revisit_penalty: NonNegative = 0.0
+    # One learning step every `train_every` moves. 1 (the default) learns after every move. More is
+    # faster but trains less per try, so it can change what the brain learns.
+    train_every: Positive = 1
     # Training only, off by default: teach from the shortest way for the first tries.
     imitation: Imitation | None = None
 
@@ -343,15 +346,18 @@ class ConfigFile(_Strict):
         on_bump = None
         novelty_bonus = None
         revisit_penalty = None
+        train_every = None
         if self.method == "dqn":
             on_bump = self.dqn.shaping_on_bump
             novelty_bonus = self.dqn.novelty_bonus
             revisit_penalty = self.dqn.revisit_penalty
+            train_every = self.dqn.train_every
         return {
             "shaping": self.shaping,
             "shaping_on_bump": on_bump,
             "novelty_bonus": novelty_bonus,
             "revisit_penalty": revisit_penalty,
+            "train_every": train_every,
             "train_step_limit_factor": self.train_step_limit_factor,
             "stages": self.stages,
             "eval_every": self.validation_interval(pools),
